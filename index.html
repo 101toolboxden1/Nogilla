@@ -489,4 +489,43 @@ const mon=wantMon?myId:pick(ids),c=ballot(),md=c.indexOf(Math.max(...c));send({t
 const soloLobby=toLobby;toLobby=function(){soloLobby();if(online){votes=[];panel()}};$('res').onclick=()=>toLobby();
 const soloPunch=punch;punch=function(from,a){soloPunch(from,a);if(online&&from===me&&a.id)send({t:'punch',id:myId,to:a.id})};
 const soloRip=rip;rip=function(a,l){if(l.cut)return;soloRip(a,l);if(online&&a.id)send({t:'rip',id:myId,to:a.id,i:a.links.indexOf(l)})};
+</script><style>body{touch-action:auto}canvas{touch-action:none}#menu,#set{touch-action:pan-y}#set{position:fixed;inset:0;z-index:20;background:#102416f5;display:none;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px 30px;text-align:center}#set button{display:block;width:100%;max-width:320px;margin:7px auto;padding:13px}#list button:disabled{opacity:.5}</style>
+<div id="set"></div>
+<script>
+const cfg={gore:true,low:false,deaf:false,chat:true},muted=new Set();
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('paws-set')||'{}'))}catch(e){}
+function apply(){try{localStorage.setItem('paws-set',JSON.stringify(cfg))}catch(e){}
+if(gore!==cfg.gore)bb.onclick();
+ren.setPixelRatio(cfg.low?1:Math.min(devicePixelRatio,1.6));resize();
+if(ren.shadowMap.enabled===cfg.low){ren.shadowMap.enabled=!cfg.low;sl.castShadow=!cfg.low;scene.traverse(o=>{if(o.isMesh)o.material.needsUpdate=true})}
+bots.forEach(b=>b.shells.forEach(m=>m.visible=!cfg.low));scene.traverse(o=>{if(o.isSprite&&o.material.blending===T.AdditiveBlending)o.visible=!cfg.low});
+deaf=cfg.deaf;$('log').style.display=cfg.chat?'':'none';$('chat').style.display=cfg.chat?'':'none';mutes()}
+function mutes(){for(const id in audios)audios[id].muted=cfg.deaf||muted.has(id)}
+setInterval(mutes,500);
+let micState=real?'разрешён':'ещё не разрешён';
+async function askMic(){try{const n=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}),t=n.getAudioTracks()[0];
+if(real){t.stop()}else{t.enabled=false;if(peer)Object.values(peer.connections).flat().forEach(c=>c.peerConnection&&c.peerConnection.getSenders().forEach(x=>x.track&&x.track.kind=='audio'&&x.replaceTrack(t)));stream=n;real=true}micState='разрешён'}
+catch(e){micState='запрещён. Открой настройки телефона, Приложения, Мшистые лапы, Разрешения, Микрофон'}draw()}
+function item(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;$('set').appendChild(b);return b}
+function draw(){$('set').innerHTML='<h1>Настройки</h1>';const flip=k=>()=>{cfg[k]=!cfg[k];apply();draw()};
+item('Кровь: '+(cfg.gore?'есть':'нет'),flip('gore'));item('Графика: '+(cfg.low?'низкая':'высокая'),flip('low'));
+item('Разрешить микрофон ('+micState+')',askMic);
+item('Мой микрофон: '+(micOn?'включён':'выключен'),()=>{if(!real)return askMic();micOn=!micOn;stream.getAudioTracks().forEach(t=>t.enabled=micOn);$('mic').textContent=micOn?'Микро вкл':'Микро выкл';draw()});
+item('Голоса всех: '+(cfg.deaf?'выключены':'слышно'),flip('deaf'));
+for(const id in slots)item((slots[id].name||'Игрок')+': '+(muted.has(id)?'заглушён':'слышно'),()=>{muted.has(id)?muted.delete(id):muted.add(id);mutes();draw()});
+item('Чат: '+(cfg.chat?'показан':'скрыт'),flip('chat'));item('Закрыть',()=>$('set').style.display='none')}
+function openSet(){draw();$('set').style.display='block'}
+bb.style.display='none';$('deaf').style.display='none';
+const gear=document.createElement('button');gear.textContent='Настройки';gear.onclick=openSet;$('tools').appendChild(gear);
+const gear2=document.createElement('button');gear2.textContent='Настройки';gear2.onclick=openSet;$('go').after(gear2);
+$('go').addEventListener('click',()=>{$('tools').style.display='';$('mic').style.display=$('exit').style.display='none'});
+// список всех мест серверов: онлайн или офлайн
+let probe=null;
+$('find').onclick=()=>{if(!ready())return;const L=$('list');if(probe)probe.destroy();L.textContent=navigator.onLine?'Проверяю серверы...':'Нет интернета: всё офлайн';if(!navigator.onLine)return;
+const q=probe=new Peer();q.on('error',e=>{if(e.type!='peer-unavailable')L.textContent='Нет связи с поиском. Попробуй ещё раз'});
+q.on('open',()=>{L.textContent='';for(let i=1;i<=SLOTS;i++){const b=document.createElement('button');b.textContent=`Сервер ${i}: проверяю...`;b.disabled=true;L.appendChild(b);
+const c=q.connect(PREFIX+i,{metadata:{info:1}});const off=setTimeout(()=>b.textContent=`Сервер ${i}: офлайн`,6000);
+c.on('data',d=>{clearTimeout(off);const full=d.count>=8;b.textContent=`Сервер ${i}: онлайн, ${d.name} (${d.count}/8)`;b.disabled=full;c.close();
+b.onclick=async()=>{await getStream();if(online)return;probe=null;peer=q;const h=q.connect(PREFIX+i);h.on('open',()=>{wire(h);enter();$('mic').style.display=$('exit').style.display='';line('','Ты на сервере '+d.name)})}})}})};
+apply();
 </script></body></html>
