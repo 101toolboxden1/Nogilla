@@ -607,4 +607,5 @@ c.gain.gain.value=v;const mon=!!(n&&n.m);c.fx.ratio=me.mon&&!mon?1.5:!me.mon&&mo
 const f4=frame;frame=function(now){f4(now);if(online)voices()};
 apply();
 </script><style>#wall{display:none!important}</style>
-<script>const rolePanel=panel;panel=function(){rolePanel();if(online){const r=$('vote').querySelector('[data-a="role"]');if(r)r.remove()}};</script></body></html>
+<script>const rolePanel=panel;panel=function(){rolePanel();if(online){const r=$('vote').querySelector('[data-a="role"]');if(r)r.remove()}};</script><style>#night{display:none!important}#hud{gap:5px}#hud button{padding:8px 9px;font-size:12px;white-space:nowrap}#score{min-width:0;font-size:12px}</style>
+<script>$('hud').insertBefore($('chat'),$('snd'));$('hud').insertBefore($('mic'),$('snd'));</script></body></html>
