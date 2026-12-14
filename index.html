@@ -559,4 +559,17 @@ let shown='';setInterval(()=>{if(!online||state!='lobby')return;const k=ballot()
 // голосование свёрнуто, микрофон спрашивается при запуске
 const lobbyNow=toLobby;toLobby=function(){lobbyNow();$('vote').dataset.off=1};$('vote').dataset.off=1;
 askMic();
+</script><style>#res,#exit{display:none!important}#pause{position:fixed;inset:0;z-index:19;background:#102416ee;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px}#pause button{width:100%;max-width:300px;padding:15px;font-size:17px}</style>
+<div id="pause"></div>
+<script>
+gear.style.display='none';
+const menuBtn=document.createElement('button');menuBtn.textContent='Меню';$('hud').appendChild(menuBtn);
+menuBtn.onclick=()=>{const P=$('pause');P.innerHTML='<h1>'+(online?'Ты на сервере':'Игра с ботами')+'</h1>';
+const add=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;P.appendChild(b)};
+add('Продолжить',()=>P.style.display='none');add('Настройки',openSet);
+add(online?(isHost?'Выйти (сервер закроется)':'Выйти с сервера'):'Главное меню',()=>{if(peer)peer.destroy();location.reload()});P.style.display='flex'};
+// потолок: выше него не подняться, стены доходят до него, поэтому из локации не выбраться
+const ceilT=blocks([255,14,24],6,6);ceilT.repeat.set(10,10);
+const ceil=mesh(new T.PlaneGeometry(64,64),new T.MeshBasicMaterial({map:ceilT}),0,8,0);ceil.rotation.x=Math.PI/2;
+const freeStep=step;step=function(dt){freeStep(dt);if(pos.y>6.2){pos.y=6.2;if(vel.y>0)vel.y=0}};
 </script></body></html>
