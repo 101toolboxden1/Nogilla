@@ -450,7 +450,7 @@ document.querySelectorAll('input').forEach(i=>i.onkeydown=e=>e.stopPropagation()
 function line(who,text){const d=document.createElement('div');d.textContent=(who?who+': ':'')+text;$('log').appendChild(d);while($('log').children.length>7)$('log').firstChild.remove();setTimeout(()=>d.remove(),20000)}
 function bubble(b,text){const g=b.c.getContext('2d');g.clearRect(0,0,256,64);g.fillStyle='#000a';g.fillRect(0,8,256,48);g.fillStyle='#fff';g.textAlign='center';g.font='bold 24px sans-serif';g.fillText(text,128,41,246);b.tx.needsUpdate=true;b.say.visible=true;b.say_=5}
 async function getStream(){if(stream)return stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});real=true}catch(e){const a=new AudioContext();stream=a.createMediaStreamDestination().stream;line('','Микрофон недоступен')}stream.getAudioTracks().forEach(t=>t.enabled=false);return stream}
-function voice(call){call.on('stream',r=>{const a=audios[call.peer]||(audios[call.peer]=new Audio());a.srcObject=r;a.muted=deaf;a.play().catch(()=>{})})}
+function voice(call){call.on('stream',r=>{const a=audios[call.peer]||(audios[call.peer]=new Audio());a.srcObject=r;a.muted=true;a.play().catch(()=>{})})}
 function send(d,skip){conns.forEach(c=>{if(c!==skip&&c.open)c.send(d)})}
 function slot(id){if(!slots[id]){const used=Object.values(slots),b=bots.find(b=>!used.includes(b));if(!b)return null;b.id=id;slots[id]=b;b.net=null}return slots[id]}
 function drop(id){const b=slots[id];if(b){b.net=null;b.id=null;delete slots[id];line('',(b.name||'Игрок')+' вышел')}if(audios[id]){audios[id].srcObject=null;delete audios[id]}}
@@ -481,15 +481,15 @@ setTimeout(()=>{if(!found){L.textContent='Серверов пока нет';p.de
 $('chat').onclick=()=>{const i=$('say');i.style.display='block';i.focus()};
 $('say').addEventListener('keydown',e=>{if(e.key!='Enter')return;const text=e.target.value.trim();if(text){send({t:'chat',id:myId,n:nick,text});line(nick,text)}e.target.value='';e.target.blur()});$('say').onblur=e=>e.target.style.display='none';
 $('mic').onclick=e=>{if(!real)return line('','Микрофон недоступен');micOn=!micOn;stream.getAudioTracks().forEach(t=>t.enabled=micOn);e.target.textContent=micOn?'Микро вкл':'Микро выкл'};
-$('deaf').onclick=e=>{deaf=!deaf;Object.values(audios).forEach(a=>a.muted=deaf);e.target.textContent=deaf?'Звук людей выкл':'Звук людей вкл'};
+$('deaf').onclick=e=>{deaf=!deaf;Object.values(audios).forEach(a=>a.muted=true);e.target.textContent=deaf?'Звук людей выкл':'Звук людей вкл'};
 $('exit').onclick=()=>location.reload();
 const soloThink=botThink;botThink=function(b,dt){if(!online)return soloThink(b,dt);const s=b.net;b.g.visible=!!s&&!s.o;
 if(!s){b.out=true;b.p.set(0,-50,0);pose(b,0);return}b.out=s.o;if(grace<=0&&b.mon!==s.m){b.mon=s.m;look_(b)}
 const ox=b.p.x,oz=b.p.z,k=1-Math.exp(-14*dt);b.p.lerp(new V(s.x,s.y,s.z),k);b.yaw=s.a;const sp=Math.hypot(b.p.x-ox,b.p.z-oz)/dt;b.ph+=dt*sp*2.6;pose(b,sp);
 const c=Math.cos(b.yaw),n=Math.sin(b.yaw);s.h.forEach(([x,y,z],i)=>{const q=b.n[3+i];q.p.set(b.p.x+x*c+z*n,b.p.y+y,b.p.z+z*c-x*n);q.old.copy(q.p)});
-const a=audios[b.id];if(a)a.volume=clamp(1-b.p.distanceTo(pos)/45,.15,1);grace-=dt/7};
+grace-=dt/7};
 const soloStart=start;start=function(){if(!online)return soloStart();if(!isHost)return line('','Раунд начинает хозяин сервера');const ids=[myId,...Object.keys(slots)];if(ids.length<2)return line('','Нужен ещё хотя бы один игрок');
-const mon=wantMon?myId:pick(ids),c=ballot(),md=c.indexOf(Math.max(...c));send({t:'start',mon,mode:md});begin(mon,md)};
+const mon=pick(ids),c=ballot(),md=c.indexOf(Math.max(...c));send({t:'start',mon,mode:md});begin(mon,md)};
 const soloLobby=toLobby;toLobby=function(){soloLobby();if(online){votes=[];panel()}};$('res').onclick=()=>toLobby();
 const soloPunch=punch;punch=function(from,a){soloPunch(from,a);if(online&&from===me&&a.id)send({t:'punch',id:myId,to:a.id})};
 const soloRip=rip;rip=function(a,l){if(l.cut)return;soloRip(a,l);if(online&&a.id)send({t:'rip',id:myId,to:a.id,i:a.links.indexOf(l)})};
@@ -504,7 +504,7 @@ ren.setPixelRatio(cfg.low?.8:Math.min(devicePixelRatio,1.25));resize();
 if(ren.shadowMap.enabled===cfg.low){ren.shadowMap.enabled=!cfg.low;sl.castShadow=!cfg.low;scene.traverse(o=>{if(o.isMesh)o.material.needsUpdate=true})}
 bots.forEach(b=>b.shells.forEach(m=>m.visible=!cfg.low));scene.traverse(o=>{if(o.isSprite&&o.material.blending===T.AdditiveBlending)o.visible=!cfg.low});
 deaf=cfg.deaf;$('log').style.display=cfg.chat?'':'none';$('chat').style.display=cfg.chat?'':'none';mutes()}
-function mutes(){for(const id in audios)audios[id].muted=cfg.deaf||muted.has(id)}
+function mutes(){for(const id in audios)audios[id].muted=true}
 setInterval(mutes,500);
 let micState=real?'разрешён':'ещё не разрешён';
 async function askMic(){try{const n=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}),t=n.getAudioTracks()[0];
@@ -602,8 +602,9 @@ if(r===1)y[i]=x[i];else{d=(d+1-r+W)%W;let out=0;for(const t of[d,(d+W/2)%W]){con
 function voices(){for(const id in chains)if(!audios[id]){const c=chains[id];c.src.disconnect();c.fx.disconnect();c.gain.disconnect();c.fx.onaudioprocess=null;delete chains[id]}
 for(const id in audios){const a=audios[id];if(!a.srcObject||!ac)continue;let c=chains[id];
 if(!c){c=chains[id]={src:ac.createMediaStreamSource(a.srcObject),fx:shifter(),gain:ac.createGain()};c.src.connect(c.fx);c.fx.connect(c.gain);c.gain.connect(ac.destination)}
-a.volume=0;const b=slots[id],n=b&&b.net;let v=0;if(n&&!cfg.deaf&&!muted.has(id)){const d=Math.hypot(n.x-pos.x,n.y-pos.y,n.z-pos.z);v=Math.pow(clamp((24-d)/20,0,1),2)}
+a.muted=true;if(ac.state==='suspended')ac.resume();const b=slots[id],n=b&&b.net;let v=0;if(n&&!cfg.deaf&&!muted.has(id)){const d=Math.hypot(n.x-pos.x,n.y-pos.y,n.z-pos.z);v=Math.pow(clamp((24-d)/20,0,1),2)}
 c.gain.gain.value=v;const mon=!!(n&&n.m);c.fx.ratio=me.mon&&!mon?1.5:!me.mon&&mon?.68:1}}
 const f4=frame;frame=function(now){f4(now);if(online)voices()};
 apply();
-</script></body></html>
+</script><style>#wall{display:none!important}</style>
+<script>const rolePanel=panel;panel=function(){rolePanel();if(online){const r=$('vote').querySelector('[data-a="role"]');if(r)r.remove()}};</script></body></html>
